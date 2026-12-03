@@ -3,7 +3,7 @@
   <desktops><number>1</number></desktops>
   <keyboard>
     <keybind key="C-A-Escape">
-      <action name="Execute"><command>xterm -T SpecterMirror-maintenance</command></action>
+      <action name="Execute"><command>xterm -bg '#10231b' -fg '#edf5df' -T SpecterMirror-maintenance</command></action>
     </keybind>
   </keyboard>
   <applications>

@@ -59,9 +59,11 @@ def prepare(args):
         shutil.copytree(root / "etc/skel", home, symlinks=True)
         for path in (home, *home.rglob("*")):
             os.chown(path, int(entries[0][2]), int(entries[0][3]), follow_symlinks=False)
+    metadata = json.loads((bundle / "bundle.json").read_text())
+    permission = "--allow-native" if metadata["kind"] == "native-kiosk" else "--allow-proof"
     subprocess.run(["python3", "/toolkit/scripts/appliance/manage.py", "install", "--root", str(root),
                     "--bundle", str(bundle), "--sha256", args.sha256, "--user", "demo",
-                    "--profile", "generic", "--allow-proof", "--offline", "--follow-default-user"], check=True)
+                    "--profile", "generic", permission, "--offline", "--follow-default-user"], check=True)
     helper = root / "usr/local/sbin/specter-mirror-live-install"
     helper.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(bundle / "runtime/live-install.sh", helper)

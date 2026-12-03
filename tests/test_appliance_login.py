@@ -1,6 +1,7 @@
 import importlib.util
 from pathlib import Path
 import signal
+import subprocess
 import unittest
 from unittest import mock
 
@@ -12,7 +13,7 @@ spec.loader.exec_module(login)
 
 
 class LoginTests(unittest.TestCase):
-    def exercise(self, interrupt):
+    def exercise(self, interrupt, background_error=None):
         manager = mock.Mock()
         manager.poll.return_value = None
         installer = mock.Mock()
@@ -38,9 +39,13 @@ class LoginTests(unittest.TestCase):
               mock.patch.object(login.pwd, "getpwuid", return_value=mock.Mock(pw_name="mirror")),
               mock.patch.object(login.signal, "signal", side_effect=register),
               mock.patch.object(login.time, "sleep", side_effect=sleep),
+              mock.patch.object(login.shutil, 'which', return_value='/usr/bin/xsetroot'),
+              mock.patch.object(login.subprocess, "run", side_effect=background_error) as run,
               mock.patch.object(login.subprocess, "Popen", side_effect=[manager, installer, runner]) as popen):
             login.main()
         self.assertEqual(popen.call_count, 3 if interrupt is None else 2)
+        if login.shutil.which('xsetroot'):
+            run.assert_called_once_with(['xsetroot', '-solid', '#10231b'], timeout=3, check=False)
 
     def test_shutdown_during_installer_does_not_launch_application(self):
         self.exercise(interrupt=True)
@@ -50,6 +55,9 @@ class LoginTests(unittest.TestCase):
 
     def test_normal_installer_completion_starts_application(self):
         self.exercise(interrupt=None)
+
+    def test_background_timeout_does_not_prevent_installer_or_kiosk_startup(self):
+        self.exercise(interrupt=None, background_error=subprocess.TimeoutExpired('xsetroot', 3))
 
 
 if __name__ == "__main__":

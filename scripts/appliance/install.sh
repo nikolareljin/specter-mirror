@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SCRIPT: scripts/appliance/install.sh
-# DESCRIPTION: Install a verified prebuilt synthetic proof into 32-bit antiX.
+# DESCRIPTION: Install a verified prebuilt application into 32-bit antiX.
 # USAGE: ./scripts/appliance/install.sh [options]
 # PARAMETERS:
 #   -h, --help  Print this header without checking dependencies.
@@ -9,6 +9,9 @@
 #   --user NAME     Existing non-root antiX desktop account.
 #   --profile NAME  auto (default), nb205, d630, virtualbox or generic.
 #   --allow-proof   Required opt-in for the synthetic frame application.
+#   --allow-native  Required opt-in for the native artwork/mirror application.
+#   --camera PATH   Explicit /dev/videoN for native mode; omitted means offline art.
+#   --resolution SIZE  320x240 (default) or 160x120 in native mode.
 #   --offline       Install bundled packages only; never access repositories.
 #   --install-deps  Install runtime packages through apt (requires networking).
 #   --root PATH     Stage into an absolute fixture root; skip runtime checks.

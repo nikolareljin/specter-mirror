@@ -33,4 +33,5 @@ if [[ ! -r /etc/minstall.conf ]]; then
   echo "The appliance installer defaults are missing." >&2
   exit 1
 fi
-exec /usr/bin/minstall --config /etc/minstall.conf
+exec /usr/bin/minstall --config /etc/minstall.conf \
+  -stylesheet /opt/specter-mirror/runtime/installer.qss

@@ -7,7 +7,7 @@ prepare the runtime package archives on a clean guest of that exact release:
 
 ```bash
 sudo apt-get update
-sudo apt-get --download-only install openbox xterm
+sudo apt-get --download-only --no-install-recommends install openbox xterm wmctrl
 ```
 
 Transfer the reviewed archives from `/var/cache/apt/archives` to the build
@@ -25,7 +25,7 @@ docker build -t specter-mirror-iso-builder:local vm/iso-builder
 ./vm/build-iso.sh --base /tmp/antiX-26.1_386-full.iso \
   --base-sha256 6ec6f6522c69b4411d32f61e853709cdaf94df709c264b2a4d7de9724ce57fbc \
   --bundle /tmp/specter-mirror-bundle --bundle-sha256 HEX \
-  --output /tmp/specter-mirror-appliance.iso --allow-proof --appliance
+  --output /tmp/specter-mirror-appliance.iso --allow-native --appliance
 ```
 
 Booting appliance media opens the official interactive antiX installer. Disk
@@ -36,10 +36,18 @@ application without normal desktop autostarts or a login prompt. Maintenance
 remains accessible with Ctrl+Alt+Escape. The privileged installer entry checks
 for mounted live media and refuses execution from an installed system.
 
-The ISO contains the app and its runtime dependencies; the target needs no
-Rust, Cargo, Node, Docker or hypervisor. The current display validation binary
-requires `--allow-proof`. Validate the resulting image in a fresh offline
-guest before using it on physical hardware.
+The native bundle must use `--kind native-kiosk` and include the revision label
+and reviewed notices described in [installation](INSTALL_ANTIX.md). Its default
+is offline original-color artwork; camera use requires explicit configuration.
+The ISO contains the app and runtime dependencies; the target needs no Rust,
+Cargo, Node, Docker or hypervisor. The older synthetic bundle requires
+`--allow-proof` instead. Validate each candidate in a fresh offline guest.
+
+Appliance media uses a green, high-contrast text boot menu, a green official
+installer stylesheet and a matching session background and maintenance terminal.
+Kernel/initrd paths, boot arguments and recovery entries remain unchanged.
+The official installer retains disk choices and erase confirmations. Native
+artwork keeps its original colors; the installation theme does not tint it.
 
 ## Toolkit preview ISO
 

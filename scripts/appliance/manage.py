@@ -1,4 +1,4 @@
-"""Build, inspect and provision a verified SpecterMirror proof bundle."""
+"""Build, inspect and provision a verified SpecterMirror application bundle."""
 
 import argparse
 import ctypes
@@ -84,19 +84,45 @@ def check_bundle(bundle, expected):
         if digest(files[name]) != checksum:
             raise ValueError("Bundle file checksum mismatch")
     metadata = json.loads(files["bundle.json"].read_text())
-    if metadata != {"format": 1, "kind": "synthetic-proof", "target": "i686-unknown-linux-gnu"}:
+    if not isinstance(metadata, dict) or type(metadata.get('format')) is not int:
+        raise ValueError("Unsupported bundle metadata")
+    proof = {"format": 1, "kind": "synthetic-proof", "target": "i686-unknown-linux-gnu"}
+    native = {"format": 2, "kind": "native-kiosk", "target": "i686-unknown-linux-gnu",
+              "source_revision": metadata.get("source_revision")}
+    if metadata != proof and not (
+        metadata == native and isinstance(native["source_revision"], str)
+        and re.fullmatch(r"[a-f0-9]{40}", native["source_revision"])
+    ):
         raise ValueError("Unsupported bundle format or application kind")
     for name in ("bin/spook-kiosk", "runtime/manage.py", "runtime/run.py", "runtime/login.py",
                  "runtime/openbox.xml", "runtime/live-install.sh", "LICENSE"):
         if name not in files:
             raise ValueError("Bundle is missing a required runtime file")
+    if metadata['kind'] == 'native-kiosk':
+        for name in ('Cargo.lock', 'docs/DEPENDENCIES.md', 'runtime/installer.qss'):
+            if name not in files:
+                raise ValueError('Native bundle is missing required documentation or theme')
+        if not any(name.startswith('third-party-notices/') for name in files):
+            raise ValueError('Native bundle is missing dependency notices')
     check_elf(files["bin/spook-kiosk"])
     return metadata
 
 
 def build(args):
     check_elf(args.binary)
-    if args.output.exists():
+    kind = getattr(args, "kind", "synthetic-proof")
+    metadata = {"format": 1, "kind": kind, "target": "i686-unknown-linux-gnu"}
+    if kind == "native-kiosk":
+        revision = getattr(args, "source_revision", None)
+        if not isinstance(revision, str) or not re.fullmatch(r"[a-f0-9]{40}", revision):
+            raise ValueError("Native bundles require a full --source-revision label")
+        metadata.update(format=2, source_revision=revision)
+        notices = getattr(args, "notices", None)
+        if notices is None or not regular_tree(notices):
+            raise ValueError("Native bundles require reviewed --notices")
+    elif kind != "synthetic-proof" or getattr(args, "source_revision", None) is not None:
+        raise ValueError("Unsupported bundle kind or source revision")
+    if args.output.exists() or args.output.is_symlink():
         raise ValueError("Output already exists; choose a new bundle directory")
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=args.output.parent) as temporary:
@@ -116,8 +142,23 @@ def build(args):
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(source, target)
         shutil.copy2(SOURCE / "LICENSE", stage / "LICENSE")
+        if kind == "native-kiosk":
+            shutil.copytree(notices, stage / "third-party-notices")
+            (stage / "docs").mkdir()
+            for path in sorted((SOURCE / 'docs').glob('*.md')):
+                shutil.copy2(path, stage / 'docs' / path.name)
+            shutil.copy2(SOURCE / "Cargo.lock", stage / "Cargo.lock")
+            operators = stage / 'scripts'
+            operators.mkdir()
+            for name in ('native_validation.py', 'discover_hardware.sh'):
+                shutil.copy2(SOURCE / 'scripts' / name, operators / name)
+            provisioning = operators / 'appliance'
+            provisioning.mkdir()
+            for name in ('manage.py', 'install.sh', 'verify.sh', 'uninstall.sh', 'maintenance.sh',
+                         'bundle.sh', 'run.py', 'login.py', 'openbox.xml', 'live-install.sh', 'installer.qss'):
+                shutil.copy2(Path(__file__).with_name(name), provisioning / name)
         (stage / "runtime").mkdir()
-        for name in ("manage.py", "run.py", "login.py", "openbox.xml", "live-install.sh"):
+        for name in ("manage.py", "run.py", "login.py", "openbox.xml", "live-install.sh", "installer.qss"):
             shutil.copy2(Path(__file__).with_name(name), stage / "runtime" / name)
         if args.runtime_packages is not None:
             archives = regular_tree(args.runtime_packages)
@@ -129,9 +170,7 @@ def build(args):
                 if architecture not in ("i386", "all"):
                     raise ValueError("Runtime packages must target i386 or all")
                 shutil.copy2(path, stage / "packages" / name)
-        (stage / "bundle.json").write_text(json.dumps({
-            "format": 1, "kind": "synthetic-proof", "target": "i686-unknown-linux-gnu",
-        }, sort_keys=True) + "\n")
+        (stage / "bundle.json").write_text(json.dumps(metadata, sort_keys=True) + "\n")
         paths = regular_tree(stage)
         (stage / "SHA256SUMS").write_text("".join(
             f"{digest(path)}  {name}\n" for name, path in paths.items()
@@ -281,9 +320,17 @@ def runtime_check(args):
 
 
 def install(args):
-    check_bundle(args.bundle, args.sha256)
-    if not args.allow_proof:
+    metadata = check_bundle(args.bundle, args.sha256)
+    native = metadata["kind"] == "native-kiosk"
+    if native and not getattr(args, "allow_native", False):
+        raise ValueError("Native application installation requires --allow-native")
+    if not native and not args.allow_proof:
         raise ValueError("Synthetic proof only; --allow-proof is required")
+    camera = getattr(args, "camera", None)
+    if camera is not None and not re.fullmatch(r"/dev/video(?:0|[1-9][0-9]{0,4})", camera):
+        raise ValueError("Camera must be an explicit /dev/videoN path")
+    if camera is not None and (not native or int(camera[10:]) > 65535):
+        raise ValueError("Camera requires native mode and a valid device index")
     if args.offline and args.install_deps:
         raise ValueError("--offline cannot be combined with --install-deps")
     root = args.root
@@ -315,6 +362,8 @@ def install(args):
         raise ValueError("Uninstall before changing the kiosk account")
     if old_config and old_config.get("session", "desktop") != args.session:
         raise ValueError("Uninstall before changing the session mode")
+    if old_config and old_config.get("mode") != metadata["kind"]:
+        raise ValueError("Uninstall before changing the application kind")
     if installed_slim.exists() and old_config is None:
         raise ValueError("Incomplete kiosk configuration; inspect the retained display manager backup")
     if installed_slim.exists() and login_fingerprint(previous_slim, old_config.get("follow_default_user", False)) != installed_slim.read_text().strip():
@@ -332,9 +381,11 @@ def install(args):
         model_file = root / "sys/class/dmi/id/product_name"
         model = model_file.read_text().lower() if model_file.exists() else ""
         profile = "nb205" if "nb205" in model else "d630" if "d630" in model else "generic"
-    settings = old_config or {"user": args.user, "profile": profile, "mode": "synthetic-proof",
+    settings = old_config or {"user": args.user, "profile": profile, "mode": metadata["kind"],
                               "session": args.session, "display_manager": manager,
                               "follow_default_user": args.follow_default_user}
+    if native and old_config is None:
+        settings.update(resolution=args.resolution, camera=camera, reduced_motion=False)
     changed = []
 
     def write(path, text, mode=0o644):
@@ -389,8 +440,10 @@ def install(args):
 
 def verify(args):
     destination = safe_path(args.root, APP)
-    check_bundle(destination, args.sha256)
+    metadata = check_bundle(destination, args.sha256)
     config = json.loads(safe_path(args.root, Path("etc/specter-mirror/config.json")).read_text())
+    if not isinstance(config, dict) or config.get('mode') != metadata['kind']:
+        raise ValueError('Installed application kind does not match its configuration')
     home, _, _ = account(args.root, configured_user(args.root, config))
     if config.get("session") == "kiosk":
         manager = config.get("display_manager", "slim")
@@ -446,10 +499,13 @@ def uninstall(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    create = commands.add_parser("bundle", help="Create an opt-in synthetic-proof bundle")
+    create = commands.add_parser("bundle", help="Create a verified native or proof bundle")
     create.add_argument("--binary", type=Path, required=True)
     create.add_argument("--output", type=Path, required=True)
     create.add_argument("--runtime-packages", type=Path, help="Reviewed i386/all .deb archives for offline provisioning")
+    create.add_argument("--kind", choices=("synthetic-proof", "native-kiosk"), default="synthetic-proof")
+    create.add_argument("--source-revision", help="Asserted full source revision for a native bundle")
+    create.add_argument("--notices", type=Path, help="Reviewed third-party notices for the native executable")
     for name in ("install", "verify", "uninstall"):
         command = commands.add_parser(name)
         command.add_argument("--root", type=Path, default=Path("/"), help="Stage files only when not /")
@@ -459,6 +515,9 @@ def main():
             command.add_argument("--user", required=True)
             command.add_argument("--profile", choices=("auto", "nb205", "d630", "virtualbox", "generic"), default="auto")
             command.add_argument("--allow-proof", action="store_true")
+            command.add_argument("--allow-native", action="store_true")
+            command.add_argument("--camera", help="Explicit /dev/videoN; omitted means offline artwork")
+            command.add_argument("--resolution", choices=("160x120", "320x240"), default="320x240")
             command.add_argument("--offline", action="store_true")
             command.add_argument("--install-deps", action="store_true")
             command.add_argument("--session", choices=("kiosk", "desktop"), default="kiosk")

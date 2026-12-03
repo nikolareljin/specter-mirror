@@ -17,6 +17,24 @@ appliance = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(appliance)
 
 
+def themed_boot_menu(text):
+    if len(re.findall(r'^UI gfxboot gfx-cpio readme.msg\s*$', text, re.M)) != 1:
+        raise ValueError('Unsupported antiX boot menu; refusing to replace boot commands')
+    if len(re.findall(r'^MENU TITLE .+$', text, re.M)) != 1:
+        raise ValueError('Expected exactly one antiX boot menu title')
+    if not re.search(r'^MENU TITLE Welcome to antiX-26\.1_386-full(?: |$)', text, re.M):
+        raise ValueError('The appliance theme requires the reviewed antiX 26.1 32-bit Full base')
+    if not re.search(r'^LABEL live$', text, re.M):
+        raise ValueError('Expected the antiX live boot entry')
+    text = re.sub(r'^UI gfxboot gfx-cpio readme.msg\s*$', 'UI menu.c32', text, flags=re.M)
+    text = re.sub(r'^default[ \t]*$', 'DEFAULT live', text, flags=re.M | re.I)
+    return re.sub(r'^MENU TITLE .+$', '''MENU TITLE SpecterMirror | antiX 26.1 Full
+MENU COLOR title 1;32;40 #ffedf5df #ff10231b std
+MENU COLOR unsel 32;40 #ffb6d4a9 #ff10231b std
+MENU COLOR sel 1;30;42 #ff10231b #ffb6d4a9 all
+MENU COLOR border 32;40 #ff87a878 #ff10231b std''', text, flags=re.M)
+
+
 def build(args):
     base = args.base.resolve(strict=True)
     if not base.is_file():
@@ -27,8 +45,11 @@ def build(args):
                             capture_output=True, text=True, check=True)
     if not re.search(r"El Torito boot img", report.stdout + report.stderr):
         raise ValueError("Base ISO has no bootable El Torito image")
-    appliance.check_bundle(args.bundle, args.bundle_sha256)
-    if not args.allow_proof:
+    metadata = appliance.check_bundle(args.bundle, args.bundle_sha256)
+    native = isinstance(metadata, dict) and metadata.get("kind") == "native-kiosk"
+    if native and not getattr(args, "allow_native", False):
+        raise ValueError("Native appliance media requires --allow-native")
+    if not native and not args.allow_proof:
         raise ValueError("Only synthetic-proof media is supported; --allow-proof is required")
     if args.output.exists() or args.output.is_symlink():
         raise ValueError("Output already exists; refusing to overwrite it")
@@ -44,13 +65,18 @@ def build(args):
         scripts = toolkit / "scripts/appliance"
         scripts.mkdir(parents=True)
         for name in ("manage.py", "run.py", "login.py", "openbox.xml", "install.sh",
-                     "verify.sh", "uninstall.sh", "maintenance.sh", "bundle.sh", "live-install.sh"):
+                     "verify.sh", "uninstall.sh", "maintenance.sh", "bundle.sh", "live-install.sh", "installer.qss"):
             shutil.copy2(ROOT / "scripts/appliance" / name, scripts / name)
         shutil.copy2(ROOT / "LICENSE", toolkit / "LICENSE")
         shutil.copy2(ROOT / "vm/TOOLKIT_README.md", toolkit / "README.md")
         modifications = []
         root_provenance = None
         if args.appliance:
+            boot_menu = work / 'isolinux.cfg'
+            subprocess.run(['xorriso', '-indev', str(base), '-osirrox', 'on',
+                            '-extract', '/boot/isolinux/isolinux.cfg', str(boot_menu)], check=True)
+            boot_menu.write_text(themed_boot_menu(boot_menu.read_text()))
+            modifications += ['-map', str(boot_menu), '/boot/isolinux/isolinux.cfg']
             builder_id = subprocess.check_output(
                 ["docker", "image", "inspect", "--format", "{{.Id}}", args.builder_image], text=True).strip()
             if not re.fullmatch(r"sha256:[a-f0-9]{64}", builder_id):
@@ -77,14 +103,16 @@ def build(args):
             checksum = subprocess.check_output(["md5sum", str(new_root)], text=True).split()[0]
             legacy_manifest = work / "linuxfs.md5"
             legacy_manifest.write_text(checksum + "  linuxfs\n")
-            modifications = ["-map", str(new_root), "/antiX/linuxfs",
+            modifications += ["-map", str(new_root), "/antiX/linuxfs",
                              "-map", str(legacy_manifest), "/antiX/linuxfs.md5"]
             root_provenance = json.loads((root_work / "root-provenance.json").read_text())
             root_provenance["builder_image_id"] = builder_id
         (toolkit / "PROVENANCE.json").write_text(json.dumps({
             "base_sha256": args.base_sha256.lower(),
             "bundle_manifest_sha256": args.bundle_sha256.lower(),
-            "kind": "appliance-preview" if args.appliance else "synthetic-proof-toolkit",
+            "kind": "appliance-preview" if args.appliance else (
+                "native-kiosk-toolkit" if native else "synthetic-proof-toolkit"),
+            "application": metadata,
             "root_filesystem_modified": args.appliance, "root_build": root_provenance,
             "toolkit_files": {name: appliance.digest(path)
                               for name, path in appliance.regular_tree(toolkit).items()},
@@ -110,6 +138,7 @@ def main():
     parser.add_argument("--bundle-sha256", required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--allow-proof", action="store_true")
+    parser.add_argument("--allow-native", action="store_true")
     parser.add_argument("--appliance", action="store_true", help="Embed the app, runtime packages and kiosk setup in the live filesystem")
     parser.add_argument("--builder-image", default="specter-mirror-iso-builder:local")
     args = parser.parse_args()

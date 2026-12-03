@@ -1,0 +1,26 @@
+/* Keep the official installer's layout, focus and disk confirmations. */
+QWidget {
+    background-color: #10231b;
+    color: #edf5df;
+    selection-background-color: #376b4b;
+    selection-color: #ffffff;
+}
+QLineEdit, QSpinBox, QComboBox, QListView, QTreeView, QTextEdit {
+    background-color: #08150f;
+    border: 1px solid #87a878;
+    padding: 3px;
+}
+QPushButton {
+    background-color: #284d36;
+    border: 1px solid #a7c49a;
+    border-radius: 3px;
+    padding: 6px 12px;
+}
+QPushButton:hover, QPushButton:focus {
+    background-color: #376b4b;
+    border: 2px solid #e0dda9;
+}
+QPushButton:disabled, QWidget:disabled { color: #96a59a; }
+QGroupBox { border: 1px solid #69846a; margin-top: 12px; padding-top: 12px; }
+QGroupBox::title { subcontrol-origin: margin; left: 8px; }
+QToolTip { color: #10231b; background-color: #edf5df; }

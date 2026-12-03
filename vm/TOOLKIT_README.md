@@ -1,9 +1,11 @@
 # SpecterMirror installation media
 
-This media contains the Rust synthetic frame proof for display validation.
+Check `PROVENANCE.json` and its `application.kind`: `native-kiosk` runs the
+native artwork/mirror application; `synthetic-proof` is display validation only.
 Check `PROVENANCE.json`: `appliance-preview` embeds the application and its
-runtime packages in the live filesystem; `synthetic-proof-toolkit` retains
-the original live filesystem and requires manual provisioning after install.
+runtime packages in the live filesystem. `native-kiosk-toolkit` and
+`synthetic-proof-toolkit` retain the original live filesystem and require
+manual provisioning after install.
 Both modes preserve antiX's official interactive disk installer.
 
 ## Appliance media
@@ -15,7 +17,7 @@ Both modes preserve antiX's official interactive disk installer.
    for maintenance and console recovery.
 4. Reboot from the installed disk. The dedicated session starts the Rust app.
 
-Ctrl+Alt+Escape opens a maintenance terminal. Escape exits the display proof
+Ctrl+Alt+Escape opens a maintenance terminal. Escape exits the application
 while preserving that recovery key. No normal desktop autostarts run in the
 dedicated session. The application runs without root privileges.
 
@@ -31,19 +33,22 @@ dedicated session. The application runs without root privileges.
 
 ```bash
 sudo bash scripts/appliance/install.sh --bundle "$PWD/bundle" \
-  --sha256 HEX --user mirror --allow-proof --install-deps
+  --sha256 HEX --user mirror --allow-native --offline
 bash scripts/appliance/verify.sh --sha256 HEX
 ```
 
-Use `--offline` instead of `--install-deps` when the bundle contains the
-reviewed runtime package archives for this exact antiX release, or all required
-libraries and tools are already installed. Provisioning requires Python 3,
+For a synthetic bundle, use `--allow-proof` instead of `--allow-native`.
+Native mode starts offline artwork unless installation explicitly includes
+`--camera /dev/videoN`. Read `bundle/docs/IDLE_ARTWORK.md` before selecting a
+camera. `--offline` requires reviewed runtime archives for this exact release,
+or every runtime dependency already installed. Use `--install-deps` instead
+only when online package installation is intended. Provisioning requires Python 3,
 Bash, 32-bit antiX, SSE2 and runtime libraries compatible with the binary.
 
 The default installation configures Slimski or SLiM automatic login and a dedicated
 session for the selected account on this antiX system. It bypasses normal
 desktop startup. Reboot after provisioning. Ctrl+Alt+Escape opens maintenance;
-Escape exits the proof while preserving that recovery key.
+Escape exits the app while preserving that recovery key.
 
 As the desktop user, disable the application before uninstall:
 
@@ -54,4 +59,4 @@ sudo bash scripts/appliance/uninstall.sh --sha256 HEX
 
 The application runs without root privileges. Uninstall restores the original
 display manager configuration if it has not been edited since provisioning. User data
-remains. No Rust or Node build toolchain is needed to run the prebuilt proof.
+remains. No Rust or Node build toolchain is needed to run the prebuilt app.

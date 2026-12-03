@@ -108,6 +108,56 @@ class ApplianceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "ELF32"):
             app.build(argparse.Namespace(binary=self.binary, output=self.directory / "wrong", runtime_packages=None))
 
+    def test_native_bundle_requires_revision_and_explicit_install_permission(self):
+        args = argparse.Namespace(binary=self.binary, output=self.directory / 'native',
+                                  runtime_packages=None, kind='native-kiosk', source_revision=None)
+        with self.assertRaisesRegex(ValueError, 'source-revision'):
+            app.build(args)
+        self.assertFalse(args.output.exists())
+        args.source_revision = 'a' * 40
+        args.notices = self.directory / 'notices'
+        args.notices.mkdir()
+        (args.notices / 'LICENSE').write_text('fixture notice')
+        app.build(args)
+        for name in ('scripts/native_validation.py', 'scripts/discover_hardware.sh',
+                     'scripts/appliance/install.sh', 'scripts/appliance/manage.py',
+                     'docs/NATIVE_COMPATIBILITY.md'):
+            self.assertTrue((args.output / name).is_file(), name)
+        sha = app.digest(args.output / 'SHA256SUMS')
+        self.assertEqual(app.check_bundle(args.output, sha), {
+            'format': 2, 'kind': 'native-kiosk', 'target': 'i686-unknown-linux-gnu',
+            'source_revision': 'a' * 40})
+        self.args.bundle, self.args.sha256 = args.output, sha
+        self.args.resolution = '160x120'
+        self.args.allow_native = False
+        with self.assertRaisesRegex(ValueError, 'allow-native'):
+            app.install(self.args)
+        self.args.allow_native = True
+        self.args.camera = None
+        app.install(self.args)
+        config = json.loads((self.root / 'etc/specter-mirror/config.json').read_text())
+        self.assertEqual(config['mode'], 'native-kiosk')
+        self.assertEqual(config['resolution'], '160x120')
+        self.assertIsNone(config['camera'])
+        before = self.snapshot()
+        app.install(self.args)
+        self.assertEqual(self.snapshot(), before)
+        app.verify(self.args)
+        path = self.root / 'etc/specter-mirror/config.json'
+        changed = config | {'mode': 'synthetic-proof'}
+        path.write_text(json.dumps(changed))
+        with self.assertRaisesRegex(ValueError, 'application kind'):
+            app.verify(self.args)
+        path.write_text(json.dumps(config))
+        app.uninstall(self.args)
+
+    def test_dangling_bundle_output_is_preserved(self):
+        target = self.directory / 'dangling'
+        target.symlink_to(self.directory / 'absent')
+        with self.assertRaisesRegex(ValueError, 'already exists'):
+            app.build(argparse.Namespace(binary=self.binary, output=target, runtime_packages=None))
+        self.assertTrue(target.is_symlink())
+
     def test_malformed_startup_is_not_overwritten(self):
         self.startup.write_text(app.BEGIN + "\n")
         before = self.snapshot()
