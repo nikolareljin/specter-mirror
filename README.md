@@ -10,6 +10,8 @@ with X11. Browser processing runs locally through WebAssembly and Canvas.
 
 ## Kiroween 2026 submission
 
+Demo video: https://youtu.be/QakWZLpeMJA
+
 The Devpost entry (https://devpost.com/software/spectermirror) is frozen at tag
 [`kiroween-2026-submission`](https://github.com/nikolareljin/specter-mirror/releases/tag/kiroween-2026-submission)
 (commit `32710c4`). Its release notes list the code layout, the open-source
