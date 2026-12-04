@@ -111,7 +111,7 @@ def inspect(site, helpers, reports, names=None):
     for name in ("check_publication.sh", "check_private_names.sh"):
         if not (scripts / name).is_file():
             raise ValueError("Pages publication helper is missing")
-    for name, version in (("gitleaks", "8.30.1"), ("foxguard", "0.14.2")):
+    for name, version in (("gitleaks", "8.30.1"), ("foxguard", "0.14.1")):
         if not shutil.which(name):
             raise ValueError("Required Pages tool is missing")
         if name == "gitleaks":

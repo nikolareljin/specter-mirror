@@ -149,7 +149,7 @@ class PagesTests(unittest.TestCase):
         reports.mkdir()
         for name in ("check_publication.sh", "check_private_names.sh"):
             (helpers / "scripts" / name).write_text("exit 0\n")
-        versions = [pages.HELPERS_REVISION, "", "gitleaks version 8.30.1", "foxguard 0.14.2"]
+        versions = [pages.HELPERS_REVISION, "", "gitleaks version 8.30.1", "foxguard 0.14.1"]
         with mock.patch.object(subprocess, "check_output", side_effect=versions) as version_calls, \
                 mock.patch.object(subprocess, "run", return_value=subprocess.CompletedProcess([], 0)) as runs, \
                 mock.patch.object(pages.shutil, "which", return_value="present"), \
