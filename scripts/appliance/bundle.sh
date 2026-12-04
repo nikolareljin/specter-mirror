@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
 # SCRIPT: scripts/appliance/bundle.sh
-# DESCRIPTION: Create a checked prebuilt i686 synthetic-proof bundle.
+# DESCRIPTION: Create a checked prebuilt i686 native or proof bundle.
 # USAGE: ./scripts/appliance/bundle.sh [options]
 # PARAMETERS:
 #   -h, --help  Print this header without checking dependencies.
 #   --binary PATH   Prebuilt ELF32 i686 application executable.
 #   --output PATH   New directory to create; existing outputs are refused.
 #   --runtime-packages PATH  Reviewed i386/all .deb archives for offline setup.
+#   --kind KIND     native-kiosk or synthetic-proof (default).
+#   --source-revision HEX  Asserted full source revision for native bundles.
+#   --notices PATH  Reviewed native dependency notices.
 #   --options   Print the detailed command-specific argument list.
 # REQUIREMENTS:
 #   Bash, sed and Python 3. No Rust or Node toolchain on the target.

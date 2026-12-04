@@ -59,14 +59,16 @@ removable media or the [toolkit ISO](../docs/ISO.md). Run `vm/install.sh` or
 
 ## Guest verification
 
-1. Install twice with `--allow-proof`; compare configuration and startup files.
+1. Install twice with `--allow-native` for a native bundle (or `--allow-proof`
+   for the synthetic bundle); compare configuration and startup files.
 2. Disconnect networking and repeat with `--offline`. All runtime dependencies
    are supplied by the exact base plus the reviewed bundle package archives.
-3. Reboot and confirm automatic login into one fullscreen synthetic frame
-   window, with no normal desktop applications. Escape exits without restarting;
+3. Reboot and confirm automatic login into fullscreen artwork for a native
+   bundle, or the synthetic frame for a proof bundle. There should be no normal
+   desktop applications. Escape exits without restarting;
    Ctrl+Alt+Escape must still open maintenance. Reboot and repeat.
 4. As the desktop user, disable startup with `scripts/appliance/maintenance.sh disable`.
-   Confirm the running proof exits and the next desktop login remains usable.
+   Confirm the running app exits and the next desktop login remains usable.
 5. Enable startup again, then test uninstall in this disposable guest. Confirm
    unrelated startup commands and user files remain intact.
 

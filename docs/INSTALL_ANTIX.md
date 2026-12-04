@@ -1,7 +1,8 @@
-# Install the synthetic proof on antiX
+# Install SpecterMirror on antiX
 
-This installer supports the X11 synthetic frame proof used for display and
-installation validation. Installation requires `--allow-proof`.
+The native bundle runs the artwork-to-mirror application. Installation requires
+`--allow-native`. The older synthetic display proof remains available with
+`--kind synthetic-proof` and `--allow-proof` for isolated display checks.
 
 ## Build and trust a bundle
 
@@ -12,6 +13,8 @@ then create a directory bundle:
 ./dev build-i686
 ./scripts/appliance/bundle.sh \
   --binary target/i686-unknown-linux-gnu/release/spook-kiosk \
+  --kind native-kiosk --source-revision "$(git rev-parse HEAD)" \
+  --notices /tmp/native-third-party-notices \
   --runtime-packages /tmp/antix-runtime-packages \
   --output /tmp/specter-mirror-bundle
 ```
@@ -21,6 +24,14 @@ installer requires this external pin; an accompanying editable checksum alone
 does not establish trust. Bundles contain the ELF32 x86 binary, runtime scripts,
 original assets, Apache license and a complete file manifest. CPU instructions
 and glibc compatibility still need target checks; cross-builds do not prove them.
+`--notices` must contain reviewed notices from the locked runtime crates and
+the exact Rust toolchain, as listed in [dependencies](DEPENDENCIES.md). The
+native bundle includes these notices, Cargo.lock, asset provenance and runtime
+documentation, discovery/measurement tools and shared installer scripts. Run
+them with Bash/Python; the target needs no build toolchain. Source-build and
+VM instructions refer to the public source checkout. `--source-revision` is
+an asserted label, not proof that an arbitrary supplied executable was built
+from that commit.
 
 ## Target preparation
 
@@ -36,7 +47,7 @@ with the trusted manifest checksum and mirror with the chosen account:
 
 ```bash
 sudo ./scripts/appliance/install.sh --bundle /media/usb/specter-mirror-bundle \
-  --sha256 HEX --user mirror --profile auto --allow-proof --offline
+  --sha256 HEX --user mirror --profile auto --allow-native --offline
 ./scripts/appliance/verify.sh --sha256 HEX
 ```
 
@@ -48,13 +59,22 @@ configured repositories when online runtime package setup is wanted.
 
 Profiles `nb205`, `d630`, `virtualbox` and `generic` are explicit overrides.
 `auto` recognizes NB205/D630 DMI names and otherwise selects `generic`.
-The profile is installation metadata; the display proof processes a fixed
-320 x 240 frame and does not access cameras.
+The profile is installation metadata. Native mode defaults to original-color
+offline artwork at 320 x 240. Use `--resolution 160x120` for the smaller
+processing size. A camera is opened only when installation explicitly includes
+`--camera /dev/videoN`; use the [hardware discovery](HARDWARE.md) result instead
+of assuming an index. There is no automatic camera discovery in the launcher.
+The synthetic proof does not access cameras.
 
 ## Startup and maintenance
 
 Managed files live under `/opt/specter-mirror` and
 `/etc/specter-mirror/config.json`. Existing configuration is preserved.
+Native configuration records `mode: "native-kiosk"`, `resolution`, `camera`
+(null means artwork only) and boolean `reduced_motion`. Edit these as the
+administrator after disabling the current session, then enable and log in
+again. Invalid settings refuse launch rather than silently using proof mode.
+Changing application kind requires uninstalling first.
 The default `--session kiosk` enables Slimski/SLiM automatic login for the selected
 non-root account. The antiX target boots directly into the app without a login
 prompt, normal desktop, panels or desktop autostarts. A minimal Openbox process
@@ -75,7 +95,9 @@ default.
 
 After desktop login, the launcher runs as that user and requests fullscreen
 with `wmctrl` for the application's process. Escape exits without restarting.
-Crashes cause at most three attempts with backoff. Local logs contain start/exit
+Disable or shutdown first requests normal window closure for native cleanup,
+then uses termination if the app does not respond. Crashes cause at most three
+attempts with backoff. Local logs contain start/exit
 events only, rotate at 64 KiB and retain one previous file. Application output
 is discarded; no camera frames are recorded.
 

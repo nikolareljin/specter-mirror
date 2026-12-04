@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import pwd
 import re
+import shutil
 import signal
 import subprocess
 import sys
@@ -24,6 +25,11 @@ def main():
         user = names[0]
     if pwd.getpwuid(os.geteuid()).pw_name != user:
         os.execv("/usr/local/bin/desktop-session", ["desktop-session", *sys.argv[1:]])
+    if shutil.which("xsetroot"):
+        try:
+            subprocess.run(["xsetroot", "-solid", "#10231b"], timeout=3, check=False)
+        except (OSError, subprocess.TimeoutExpired):
+            pass
     manager = subprocess.Popen(["openbox", "--config-file", "/opt/specter-mirror/runtime/openbox.xml"])
     child = None
     stopped = False

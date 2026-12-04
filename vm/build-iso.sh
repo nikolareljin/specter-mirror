@@ -7,10 +7,11 @@
 #   --options   Print the complete Python command argument list.
 #   --base PATH           Bootable antiX ISO.
 #   --base-sha256 HEX     Trusted checksum from the base distribution.
-#   --bundle PATH         Verified proof bundle directory.
+#   --bundle PATH         Verified native or proof bundle directory.
 #   --bundle-sha256 HEX   Trusted SHA-256 of bundle SHA256SUMS.
 #   --output PATH         New ISO path; existing files are refused.
 #   --allow-proof         Required opt-in for the display validation binary.
+#   --allow-native        Required opt-in for native application media.
 #   --appliance           Embed the app and kiosk setup in the live filesystem.
 #   --builder-image NAME  Local isolated builder image for --appliance mode.
 # REQUIREMENTS:
