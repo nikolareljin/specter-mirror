@@ -32,6 +32,18 @@ class PagesTests(unittest.TestCase):
         self.manifest = self.root / "manifest.json"
         self.manifest.write_text(json.dumps(pages.inventory(self.site)))
 
+    def test_webp_screenshots_need_a_webp_header(self):
+        (self.site / "assets/shot.webp").write_bytes(b"RIFF\0\0\0\0WEBPVP8 ")
+        self.assertIn("assets/shot.webp", pages.inventory(self.site))
+        (self.site / "assets/shot.webp").write_bytes(b"\x89PNG\r\n\x1a\n")
+        with self.assertRaisesRegex(ValueError, "WebP"):
+            pages.inventory(self.site)
+
+    def test_other_image_types_are_refused(self):
+        (self.site / "assets/shot.png").write_bytes(b"\x89PNG\r\n\x1a\n")
+        with self.assertRaisesRegex(ValueError, "Unexpected"):
+            pages.inventory(self.site)
+
     def test_complete_tree_matches_and_byte_changes_are_refused(self):
         self.assertEqual(pages.verify(self.site, self.manifest), pages.inventory(self.site))
         (self.site / "assets/app.js").write_text("export const value = 2;")

@@ -1,10 +1,19 @@
 {
-  "about.html": "60008aef3982d09d782b27206f3841293063796affced373d3ae3d6bf7b9a9b3",
+  "about.html": "f1ee763bc7a9ab2dba4afba62076fa749b33210699f0b256887dd405d12934fc",
   "assets/head-worker-BV-vImMy.js": "b8a4f289abebbe1bf18d2a2b92a6c66010bc856af6bd6f939ae167bf74417e35",
-  "assets/main-BozJ44db.js": "aa3a6ea1b7bdffd057be5ae404711eee9b922723e164e21c224c8c886cd29b14",
-  "assets/main-kHTUBgzw.css": "fe93b3762bd66007cf9727c6ddf22632f9c569e8cd9302a7bab850aabd2246f5",
+  "assets/main-C2t62ost.css": "54257ca8367bc196877c6fb7b8489daa64f4a415374a833e16783ffe86cc5ee5",
+  "assets/main-Ca2gYgYN.js": "aa3a6ea1b7bdffd057be5ae404711eee9b922723e164e21c224c8c886cd29b14",
+  "assets/qemu-boot-menu-vU4HdbF8.webp": "ec17ea83cce0cd9a3c099bdb28fad13f954e4e41404e861a96b921056de70a6b",
+  "assets/qemu-installed-artwork-160-Bp0gP8Dx.webp": "c1d1b1c73529f9b5f7a5e2655c5d0c581e317e779d5db2711da0fff9751b3bba",
+  "assets/qemu-installed-artwork-320-mfW2mOh-.webp": "a99ad5f3d626a83514eb9e5b18c66d338aea81c41ab9c450edf31164db4a5565",
+  "assets/qemu-installer-autologin-DCOc6f4E.webp": "60fd35e4842ed0853f12ffd97d9aa84dccf46102cd9b914b1bffb7bdb1b72359",
+  "assets/qemu-installer-disk-CyrnPy4L.webp": "861005608a2335b0b738324ade63fe9edec7871bc29268ab20d92656d33cf354",
+  "assets/qemu-installer-erase-confirmation-C6y0Khip.webp": "dbc76808e0b108595fbfc14b8a02de9afee905fa887ec0bd8f49d9d7c22210ba",
+  "assets/qemu-installer-welcome-BYMNZREl.webp": "b96686a6754abd4ac208981d28cc0ea517dab833f3c0f4b39e93035131bf799c",
+  "assets/qemu-maintenance-disabled-BTZj9tXT.webp": "6e07951ff3b4f14ffc69cd015faf086d78586632fcb54d766832a43a894b5be4",
+  "assets/qemu-maintenance-terminal-Dk7a9F8H.webp": "4d0e44c39b4655bbcb5abf9e2fe458cfe427ff22d9ff3bab6c9bc0473a07c41b",
   "assets/spook_web-AtbCfzln.js": "bce34111b94aac38a9178dabe347d340a0890d21422c9bb102bdebbc94163c6a",
   "assets/spook_web_bg-BGvQkVJk.wasm": "4cd05b1e4b75a7467fd72992335c9d594612e42854a877583f802a568da0b1fe",
   "favicon.svg": "d7a0a993dd37a2b7b7cbed4accb85324864fdfff114529800fe28aa4bed580ba",
-  "index.html": "4dcc9ce96bdf0670ecc00ec0faf3d1497c56f061d6b78c45fc4e2af44605ab66"
+  "index.html": "3520a4cc7b82b173fc303a22476fdb9ff63dfe65a38abdff9c26d8216b48baad"
 }

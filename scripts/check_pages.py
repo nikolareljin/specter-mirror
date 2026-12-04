@@ -16,7 +16,7 @@ from urllib.parse import unquote, urlsplit
 ROOT = Path(__file__).resolve().parents[1]
 HELPERS_REVISION = "548597c18f70c010a289c29305c45fe84863d12c"
 LIMIT = 64 * 1024 * 1024
-ASSET = re.compile(r"assets/[A-Za-z0-9_-]+\.(?:js|css|wasm|svg)")
+ASSET = re.compile(r"assets/[A-Za-z0-9_-]+\.(?:js|css|wasm|svg|webp)")
 BASE = "/specter-mirror/"
 
 
@@ -49,6 +49,8 @@ def inventory(site):
         content = path.read_bytes()
         if name.endswith(".wasm") and not content.startswith(b"\0asm\x01\0\0\0"):
             raise ValueError("Invalid Pages WASM header")
+        if name.endswith(".webp") and not (content[:4] == b"RIFF" and content[8:12] == b"WEBP"):
+            raise ValueError("Invalid Pages WebP header")
         files[name] = hashlib.sha256(content).hexdigest()
     if not {"index.html", "about.html", "favicon.svg"} <= files.keys():
         raise ValueError("Pages entry documents are missing")
@@ -155,6 +157,17 @@ def inspect(site, helpers, reports, names=None):
     return files
 
 
+# Fixed messages that name only a stage or tool; CI may print these.
+SAFE_STAGES = {
+    "Gitleaks stopped publication", "Foxguard stopped publication",
+    "Publication stopped publication", "Pages helper revision differs from the pin",
+    "Pages helper checkout is modified", "Pages publication helper is missing",
+    "Required Pages tool is missing", "Pages tool version differs from the pin",
+    "Pages output changed during inspection", "Diagnostic storage must be outside Git",
+    "Pages publication tools are unavailable",
+}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--record", action="store_true", help="Record locally inspected output digests")
@@ -193,7 +206,9 @@ def main():
             args.manifest.write_text(json.dumps(expected, indent=2) + "\n")
             print("Pages manifest recorded.")
         return 0
-    except (OSError, ValueError, subprocess.SubprocessError):
+    except (OSError, ValueError, subprocess.SubprocessError) as error:
+        stage = str(error) if str(error) in SAFE_STAGES else "Pages publication check"
+        print(f"{stage}.")
         print("Pages publication stopped. Check out this branch locally, run Scan Repository at "
               "https://nikolareljin.github.io/leak-lock/, fix issues and rerun repository tests.")
         return 1

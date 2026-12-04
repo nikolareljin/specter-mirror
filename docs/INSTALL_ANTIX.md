@@ -109,6 +109,10 @@ As the desktop user:
 ./scripts/appliance/maintenance.sh enable
 ```
 
+On an installed appliance the same commands are under
+`/opt/specter-mirror/scripts/appliance/`; open the maintenance terminal with
+Ctrl+Alt+Escape and run `/opt/specter-mirror/scripts/appliance/maintenance.sh status`.
+
 Ctrl+Alt+Escape opens a maintenance terminal in the dedicated session. Escape
 or a failed app leaves the minimal session available for that key instead of
 entering an automatic-login restart loop. Ctrl+Alt+F1 also permits console

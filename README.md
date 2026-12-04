@@ -8,6 +8,22 @@ SpecterMirror is a CPU-only haunted mirror for older Linux laptops, with a
 shared Rust engine and a browser interface. The native target is 32-bit antiX
 with X11. Browser processing runs locally through WebAssembly and Canvas.
 
+## Kiroween 2026 submission
+
+Demo video: https://youtu.be/QakWZLpeMJA
+
+The Devpost entry (https://devpost.com/software/spectermirror) is frozen at tag
+[`kiroween-2026-submission`](https://github.com/nikolareljin/specter-mirror/releases/tag/kiroween-2026-submission)
+(commit `32710c4`). Its release notes list the code layout, the open-source
+projects used and the supporting repositories
+[ci-helpers](https://github.com/nikolareljin/ci-helpers) and
+[script-helpers](https://github.com/nikolareljin/script-helpers). Later commits
+on `main` are not part of the entry.
+
+Code work is stopped for the judging period. `main` after this README note is
+tagged `kiroween-2026-final` and is hands-off. Any later work happens on
+branches and pull requests, not on `main`.
+
 ## Foundation
 
 The browser supports Mirror, Spectral Mirror and Cursed Portrait, using shared
