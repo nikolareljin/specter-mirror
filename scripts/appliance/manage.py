@@ -400,6 +400,8 @@ def install(args):
             path.chmod(0o755 if path.is_dir() else 0o644)
         stage.chmod(0o755)
         (stage / "bin/spook-kiosk").chmod(0o755)
+        for script in stage.glob("scripts/**/*.sh"):
+            script.chmod(0o755)
         check_bundle(stage, args.sha256)
         previous = stage if destination.exists() else None
         if previous is not None:

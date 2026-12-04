@@ -32,6 +32,18 @@ class PagesTests(unittest.TestCase):
         self.manifest = self.root / "manifest.json"
         self.manifest.write_text(json.dumps(pages.inventory(self.site)))
 
+    def test_webp_screenshots_need_a_webp_header(self):
+        (self.site / "assets/shot.webp").write_bytes(b"RIFF\0\0\0\0WEBPVP8 ")
+        self.assertIn("assets/shot.webp", pages.inventory(self.site))
+        (self.site / "assets/shot.webp").write_bytes(b"\x89PNG\r\n\x1a\n")
+        with self.assertRaisesRegex(ValueError, "WebP"):
+            pages.inventory(self.site)
+
+    def test_other_image_types_are_refused(self):
+        (self.site / "assets/shot.png").write_bytes(b"\x89PNG\r\n\x1a\n")
+        with self.assertRaisesRegex(ValueError, "Unexpected"):
+            pages.inventory(self.site)
+
     def test_complete_tree_matches_and_byte_changes_are_refused(self):
         self.assertEqual(pages.verify(self.site, self.manifest), pages.inventory(self.site))
         (self.site / "assets/app.js").write_text("export const value = 2;")
@@ -137,7 +149,7 @@ class PagesTests(unittest.TestCase):
         reports.mkdir()
         for name in ("check_publication.sh", "check_private_names.sh"):
             (helpers / "scripts" / name).write_text("exit 0\n")
-        versions = [pages.HELPERS_REVISION, "", "gitleaks version 8.30.1", "foxguard 0.14.1"]
+        versions = [pages.HELPERS_REVISION, "", "gitleaks version 8.30.1", "foxguard 0.14.2"]
         with mock.patch.object(subprocess, "check_output", side_effect=versions) as version_calls, \
                 mock.patch.object(subprocess, "run", return_value=subprocess.CompletedProcess([], 0)) as runs, \
                 mock.patch.object(pages.shutil, "which", return_value="present"), \

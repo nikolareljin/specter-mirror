@@ -16,7 +16,7 @@ from urllib.parse import unquote, urlsplit
 ROOT = Path(__file__).resolve().parents[1]
 HELPERS_REVISION = "548597c18f70c010a289c29305c45fe84863d12c"
 LIMIT = 64 * 1024 * 1024
-ASSET = re.compile(r"assets/[A-Za-z0-9_-]+\.(?:js|css|wasm|svg)")
+ASSET = re.compile(r"assets/[A-Za-z0-9_-]+\.(?:js|css|wasm|svg|webp)")
 BASE = "/specter-mirror/"
 
 
@@ -49,6 +49,8 @@ def inventory(site):
         content = path.read_bytes()
         if name.endswith(".wasm") and not content.startswith(b"\0asm\x01\0\0\0"):
             raise ValueError("Invalid Pages WASM header")
+        if name.endswith(".webp") and not (content[:4] == b"RIFF" and content[8:12] == b"WEBP"):
+            raise ValueError("Invalid Pages WebP header")
         files[name] = hashlib.sha256(content).hexdigest()
     if not {"index.html", "about.html", "favicon.svg"} <= files.keys():
         raise ValueError("Pages entry documents are missing")
@@ -109,7 +111,7 @@ def inspect(site, helpers, reports, names=None):
     for name in ("check_publication.sh", "check_private_names.sh"):
         if not (scripts / name).is_file():
             raise ValueError("Pages publication helper is missing")
-    for name, version in (("gitleaks", "8.30.1"), ("foxguard", "0.14.1")):
+    for name, version in (("gitleaks", "8.30.1"), ("foxguard", "0.14.2")):
         if not shutil.which(name):
             raise ValueError("Required Pages tool is missing")
         if name == "gitleaks":

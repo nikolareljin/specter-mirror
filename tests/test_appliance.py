@@ -139,6 +139,11 @@ class ApplianceTests(unittest.TestCase):
         self.assertEqual(config['mode'], 'native-kiosk')
         self.assertEqual(config['resolution'], '160x120')
         self.assertIsNone(config['camera'])
+        installed = self.root / 'opt/specter-mirror'
+        for name in ('scripts/appliance/maintenance.sh', 'scripts/appliance/uninstall.sh',
+                     'scripts/discover_hardware.sh'):
+            self.assertEqual((installed / name).stat().st_mode & 0o777, 0o755, name)
+        self.assertEqual((installed / 'scripts/appliance/manage.py').stat().st_mode & 0o777, 0o644)
         before = self.snapshot()
         app.install(self.args)
         self.assertEqual(self.snapshot(), before)
