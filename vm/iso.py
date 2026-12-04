@@ -31,7 +31,7 @@ def themed_boot_menu(text):
     return re.sub(r'^MENU TITLE .+$', '''MENU TITLE SpecterMirror | antiX 26.1 Full
 MENU COLOR title 1;32;40 #ffedf5df #ff10231b std
 MENU COLOR unsel 32;40 #ffb6d4a9 #ff10231b std
-MENU COLOR sel 1;30;42 #ff10231b #ffb6d4a9 all
+MENU COLOR sel 30;42 #ff10231b #ffb6d4a9 all
 MENU COLOR border 32;40 #ff87a878 #ff10231b std''', text, flags=re.M)
 
 
