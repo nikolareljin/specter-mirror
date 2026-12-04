@@ -103,6 +103,20 @@ The browser demo is https://nikolareljin.github.io/specter-mirror/.
 The Pages workflow publishes verified builds from `main`. The web source includes a matching
 About page with links to selected public projects.
 
+## Troubleshooting
+
+Code work stopped for Kiroween 2026 judging at tag
+[`kiroween-2026-stop`](https://github.com/nikolareljin/specter-mirror/releases/tag/kiroween-2026-stop)
+(merge commit `6a8cf98`, 2026-12-04 16:54 ET). Submitted code:
+`kiroween-2026-submission` (`32710c4`). Demo video: https://youtu.be/QakWZLpeMJA.
+
+| Problem | State | Next step |
+|---|---|---|
+| Toshiba NB205: installed boot stops at `grub rescue` with `error: file '/boot/grub/i386-pc/normal.mod' not found` | Open. The USB boot menu, live session and installer work on the NB205. The USB showed as `sdb` during the install. | Reproduce in QEMU with the USB as the second disk, check the GRUB install target and prefix, fix on a branch and PR. |
+| Physical NB205 and D630 checks: installed reboot, camera, SSE2/CPU, frame rate | Open. Verified only in offline QEMU guests. | Run on the laptops after the GRUB fix. |
+| No video of the mirror running on a real NB205 | The demo video shows NB205 photos, then QEMU and the browser demo. | Record after the GRUB fix. |
+| Pages check prints `Pages tool version differs from the pin.` | Fixed: the foxguard version in `scripts/check_pages.py` must match the pinned helpers (0.14.1). | Change both together. |
+
 ## Next steps
 
 Connect the native laptop camera and add more effects, then extend the engine
