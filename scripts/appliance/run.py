@@ -12,6 +12,14 @@ import time
 
 
 CONFIG = Path('/etc/specter-mirror/config.json')
+PROOF_TITLE = 'SpecterMirror - synthetic frame proof'
+NATIVE_TITLES = {
+    PROOF_TITLE,
+    'SpecterMirror - live haunting - camera active',
+    'SpecterMirror - artwork - camera active - local face detection',
+    'SpecterMirror - artwork - camera or detector unavailable',
+    'SpecterMirror - artwork - camera off',
+}
 
 
 def application_command(config):
@@ -83,6 +91,7 @@ def main():
             return
         config = json.loads(CONFIG.read_text())
         command = application_command(config)
+        titles = NATIVE_TITLES if config['mode'] == 'native-kiosk' else {PROOF_TITLE}
         log = state / "session.log"
         stopped = False
         child = None
@@ -116,7 +125,7 @@ def main():
                     fields = line.split()
                     identity = len(fields) >= 5 and (
                         fields[2] == str(child.pid)
-                        or (fields[2] == "0" and " ".join(fields[4:]) == "SpecterMirror - synthetic frame proof")
+                        or (fields[2] == "0" and " ".join(fields[4:]) in titles)
                     )
                     if identity:
                         window = fields[0]

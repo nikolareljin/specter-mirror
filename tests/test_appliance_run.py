@@ -1,4 +1,5 @@
 import importlib.util
+import itertools
 import json
 import subprocess
 from pathlib import Path
@@ -43,13 +44,24 @@ class SessionTests(unittest.TestCase):
     def test_maintenance_does_not_start_the_application(self):
         self.assertEqual(self.invoke(0, ["--maintenance", "disable"]), 0)
 
-    def test_window_without_pid_is_fullscreened_only_for_the_exact_proof_title(self):
-        for title, expected in (("SpecterMirror - synthetic frame proof", True), ("Other window", False)):
+    def test_window_without_pid_uses_exact_titles_for_the_selected_application(self):
+        cases = [
+            ('SpecterMirror - synthetic frame proof', 'synthetic-proof', True),
+            ('Other window', 'synthetic-proof', False),
+            ('SpecterMirror - live haunting - camera active', 'native-kiosk', True),
+            ('SpecterMirror - artwork - camera active - local face detection', 'native-kiosk', True),
+            ('SpecterMirror - artwork - camera or detector unavailable', 'native-kiosk', True),
+            ('SpecterMirror - artwork - camera off', 'native-kiosk', True),
+            ('SpecterMirror - artwork - camera off', 'synthetic-proof', False),
+            ('SpecterMirror - unrelated', 'native-kiosk', False),
+        ]
+        for title, mode, expected in cases:
             with self.subTest(title=title), tempfile.TemporaryDirectory() as temporary:
                 config = Path(temporary) / 'config.json'
-                config.write_text(json.dumps({'mode': 'synthetic-proof'}))
+                config.write_text(json.dumps({'mode': mode, 'resolution': '320x240',
+                                              'camera': None, 'reduced_motion': False}))
                 child = mock.Mock(pid=501)
-                child.poll.side_effect = [None, 0, 0] if not expected else [None, 0]
+                child.poll.side_effect = itertools.chain([None], itertools.repeat(0))
                 child.wait.return_value = 0
                 response = mock.Mock(stdout="0x001 0 0 test " + title + "\n")
                 with (mock.patch.object(runner.Path, "home", return_value=Path(temporary)),
