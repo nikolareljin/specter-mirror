@@ -157,6 +157,17 @@ def inspect(site, helpers, reports, names=None):
     return files
 
 
+# Fixed messages that name only a stage or tool; CI may print these.
+SAFE_STAGES = {
+    "Gitleaks stopped publication", "Foxguard stopped publication",
+    "Publication stopped publication", "Pages helper revision differs from the pin",
+    "Pages helper checkout is modified", "Pages publication helper is missing",
+    "Required Pages tool is missing", "Pages tool version differs from the pin",
+    "Pages output changed during inspection", "Diagnostic storage must be outside Git",
+    "Pages publication tools are unavailable",
+}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--record", action="store_true", help="Record locally inspected output digests")
@@ -195,7 +206,9 @@ def main():
             args.manifest.write_text(json.dumps(expected, indent=2) + "\n")
             print("Pages manifest recorded.")
         return 0
-    except (OSError, ValueError, subprocess.SubprocessError):
+    except (OSError, ValueError, subprocess.SubprocessError) as error:
+        stage = str(error) if str(error) in SAFE_STAGES else "Pages publication check"
+        print(f"{stage}.")
         print("Pages publication stopped. Check out this branch locally, run Scan Repository at "
               "https://nikolareljin.github.io/leak-lock/, fix issues and rerun repository tests.")
         return 1
