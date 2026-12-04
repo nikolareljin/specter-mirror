@@ -18,6 +18,10 @@ projects used and the supporting repositories
 [script-helpers](https://github.com/nikolareljin/script-helpers). Later commits
 on `main` are not part of the entry.
 
+Code work is stopped for the judging period. `main` after this README note is
+tagged `kiroween-2026-final` and is hands-off. Any later work happens on
+branches and pull requests, not on `main`.
+
 ## Foundation
 
 The browser supports Mirror, Spectral Mirror and Cursed Portrait, using shared
